@@ -54,7 +54,7 @@ O sistema lê o extrato da empresa direto do banco e confere sozinho o que entro
 
 **Conciliação automática, com cautela**
 - Cada movimento do extrato é cruzado com vendas PIX e boleto, parcelas de cartão, repasses da maquininha, despesas, comissões de arquitetos e transferências entre as contas da empresa.
-- Quando um PIX, boleto ou repasse cai no banco, a venda correspondente fica marcada como **conciliada**, sem ninguém precisar conferir extrato à mão.
+- Quando um PIX, boleto ou repasse cai no banco, a venda correspondente fica marcada como **conciliada**, sem ninguém precisar conferir extrato à mão. Assim a equipe **sabe na hora que a venda feita já foi paga**.
 - O sistema **só liga sozinho quando o par é único dos dois lados e há evidência forte** (nome no histórico ou data muito próxima). Nesse caso, a despesa vira paga na data em que o dinheiro saiu do banco.
 - Os demais casos viram **sugestão** para uma pessoa confirmar. Uma sugestão recusada nunca é oferecida de novo.
 - Os lançamentos que chegam do banco, as correções e o que as pessoas fazem na conciliação ficam na **trilha de auditoria**.
