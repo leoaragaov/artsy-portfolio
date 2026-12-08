@@ -14,6 +14,7 @@
 
 ## Sumário
 - [O que o sistema faz](#o-que-o-sistema-faz)
+- [Integração bancária (somente consulta)](#integração-bancária-somente-consulta)
 - [Telas](#telas)
 - [Arquitetura](#arquitetura)
 - [Segurança](#segurança)
@@ -30,9 +31,33 @@
 | **Produção** | Quadro kanban por etapa (arte → arte aprovada → fila de impressão → imprimindo → refile → aguardando envio → em rota → entregue), prazos e atrasos, devolução para a arte com motivo, fila de artes por designer, leitura automática dos trabalhos das impressoras HP Latex, estoque de rolos e aplicadores parceiros. |
 | **Expedição** | Etiqueta de envio (4×6) e DANFE impressos juntos; acompanhamento do frete (cobrado do cliente × custo real). |
 | **Fiscal** | **NF-e** (nota de produto) e **NFS-e Nacional** (nota de serviço) por OS, independentes: dá para adiantar uma e emitir a outra depois. Antes de emitir, o sistema confere o que falta (CPF, endereço, NCM). Emissão automática na finalização da OS ou na expedição, com nova tentativa em falhas da Receita e pausa automática. Carta de correção, cancelamento, download em ZIP e fila de impressão. |
-| **Financeiro** | Fluxo de caixa realizado e previsto, contas a receber (parcelas de cartão por adquirente), contas a pagar com **leitura de boleto em PDF/imagem (OCR)**, antecipação, **conciliação bancária** com motor de sugestões (Banco do Brasil pela API, Itaú e Rede por extrato), estornos e chargebacks. |
+| **Financeiro** | Fluxo de caixa realizado e previsto, contas a receber (parcelas de cartão por adquirente), contas a pagar com **leitura de boleto em PDF/imagem (OCR)**, antecipação, **conciliação bancária automática** (Banco do Brasil pela API oficial, só consulta; Itaú e Rede por extrato), estornos e chargebacks. |
 | **Relatórios** | Relatório de vendas por mês e por vendedora (m² de papel, metros de tecido), **DRE gerencial**, gastos por categoria. Exporta PDF e Excel. |
 | **Gestão** | Usuários, perfis de acesso por área com exceções por pessoa, auditoria de ações, atualização em tempo real entre as telas abertas e instalação como aplicativo (PWA). |
+
+---
+
+## Integração bancária (somente consulta)
+
+O sistema lê o extrato da empresa direto do banco e confere sozinho o que entrou e o que saiu. **Ele só consulta: não faz pagamentos, PIX nem transferências.** O acesso ao banco foi pensado para que, mesmo no pior caso, ninguém consiga movimentar dinheiro por ele.
+
+**Banco do Brasil, pela API oficial de Extratos**
+- A cada **30 minutos** o servidor busca os lançamentos dos últimos dias e grava os novos.
+- Acesso **somente leitura**: OAuth 2.0 com o escopo de extrato (`extrato-info`). O código só usa a consulta de extrato (`GET`) e não chama nenhuma API de pagamento, PIX ou transferência.
+- Conexão com **certificado digital A1 da empresa (mTLS)**. O certificado e as credenciais ficam só nos segredos do servidor e nunca chegam ao navegador.
+- Cada lançamento tem um código único, então nada entra duas vezes. Um dia que já entrou por arquivo OFX também não é gravado de novo.
+- **Pagamentos agendados** no banco viram previsão de saída no fluxo de caixa. Se o agendamento for cancelado, a previsão some.
+
+**Itaú e Rede**
+- **Itaú:** importação do extrato em OFX, CSV ou Excel. Cada importação fica listada e pode ser **desfeita** sem afetar o restante.
+- **Rede (maquininha):** o portal exige login com reCAPTCHA. Quem entra é uma pessoa, e o agente da loja só **lê** (`GET`) as vendas e os repasses enquanto essa sessão estiver aberta.
+
+**Conciliação automática, com cautela**
+- Cada movimento do extrato é cruzado com vendas PIX e boleto, parcelas de cartão, repasses da maquininha, despesas, comissões de arquitetos e transferências entre as contas da empresa.
+- Quando um PIX, boleto ou repasse cai no banco, a venda correspondente fica marcada como **conciliada**, sem ninguém precisar conferir extrato à mão.
+- O sistema **só liga sozinho quando o par é único dos dois lados e há evidência forte** (nome no histórico ou data muito próxima). Nesse caso, a despesa vira paga na data em que o dinheiro saiu do banco.
+- Os demais casos viram **sugestão** para uma pessoa confirmar. Uma sugestão recusada nunca é oferecida de novo.
+- Os lançamentos que chegam do banco, as correções e o que as pessoas fazem na conciliação ficam na **trilha de auditoria**.
 
 ---
 
@@ -83,7 +108,7 @@ flowchart LR
   FN --> DB[(PostgreSQL<br/>São Paulo)]
   CRON[Agendador do banco<br/>pg_cron] -->|segredo próprio| FN
   FN --> FOCUS[Focus NFe<br/>NF-e / NFS-e]
-  FN --> BB[API Banco do Brasil]
+  FN -->|mTLS · somente leitura| BB[API Banco do Brasil<br/>extratos]
   FN --> PGM[Pagar.me]
   AG[Agentes na loja<br/>impressoras HP Latex · portal Rede] -->|chave do agente| CF
 ```
@@ -121,6 +146,7 @@ Avaliação feita com base no **OWASP Top 10**. Resumo do que está implementado
 - Certificado digital A1 e tokens fiscais ficam **cifrados no banco com AES-256-GCM**, com a finalidade amarrada na cifra (um valor não pode ser trocado de campo). A chave existe só nos segredos do servidor, e nada disso volta para o navegador.
 - Repositório com `.gitignore` em **lista fechada** (tudo é ignorado, só o código é liberado) e verificação de que não há segredos no histórico.
 - A publicação da tela usa uma **lista fechada de arquivos** e é cancelada se aparecer qualquer arquivo fora dela (oculto, `.env`, banco, planilha etc.).
+- **Banco só para consulta:** a integração com o Banco do Brasil usa apenas o extrato (escopo de leitura, certificado A1 via mTLS). O sistema não tem como pagar nem transferir.
 - Dados hospedados no Brasil (região São Paulo).
 
 ### Infraestrutura e cabeçalhos
@@ -143,7 +169,7 @@ Avaliação feita com base no **OWASP Top 10**. Resumo do que está implementado
 | A01 Controle de acesso | Perfis por área no servidor, negar por padrão, escopo por vendedora |
 | A02 Falhas criptográficas | HTTPS/HSTS, argon2id, AES-256-GCM, token de sessão só em hash |
 | A03 Injeção | SQL parametrizado, escape de HTML, CSP |
-| A04 Design inseguro | Ações destrutivas restritas, limites de desconto e RT validados no servidor |
+| A04 Design inseguro | Ações destrutivas restritas, limites de desconto e RT validados no servidor, banco integrado só para consulta |
 | A05 Configuração | Cabeçalhos de segurança, sem listagem, arquivos ocultos bloqueados, publicação por lista fechada |
 | A06 Componentes vulneráveis | Auditoria de dependências, mitigação de falhas conhecidas em bibliotecas da tela |
 | A07 Autenticação | Bloqueio por tentativas, sessão revogável, sem enumeração de usuários |
@@ -155,7 +181,7 @@ Avaliação feita com base no **OWASP Top 10**. Resumo do que está implementado
 
 ## Integrações
 - **Focus NFe:** emissão de NF-e e NFS-e (padrão nacional), DANFE, XML, carta de correção, cancelamento e avisos por webhook.
-- **Banco do Brasil:** extratos pela API oficial (OAuth + certificado).
+- **Banco do Brasil:** extrato pela API oficial a cada 30 min, **somente leitura** (OAuth 2.0 + certificado A1 via mTLS). Detalhes em [Integração bancária](#integração-bancária-somente-consulta).
 - **Pagar.me:** vendas, parcelas, saldo e antecipações.
 - **Rede (adquirente):** vendas e repasses por agente local no portal; Itaú por extrato.
 - **Impressoras HP Latex:** leitura dos trabalhos impressos (m² por OS).
