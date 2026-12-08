@@ -1,8 +1,8 @@
-# artsy.finance — Sistema de gestão comercial, produção, financeiro e fiscal
+# artsy.finance — ERP sob medida para indústria de decoração
 
-Sistema web sob medida que roda a operação inteira da **Artsy**, empresa de papel de parede, tecidos e adesivos decorativos: do orçamento enviado no WhatsApp até a nota fiscal, a produção na impressora, a entrega e a conciliação do dinheiro no banco.
+**Vendas, produção, estoque, financeiro e fiscal** em um só sistema. ERP web feito sob medida que roda a operação inteira da **Artsy**, empresa de papel de parede, tecidos e adesivos decorativos: do orçamento enviado no WhatsApp até a nota fiscal, a produção na impressora, a entrega e a conciliação do dinheiro no banco.
 
-Está **em uso diário** pela equipe (vendas, criação, produção, administrativo e direção), com perfis de acesso para cada função.
+`EM PRODUÇÃO` · Está **em uso diário** pela equipe (vendas, criação, produção, administrativo e direção), com perfis de acesso para cada função.
 
 > **Sobre as imagens:** todas as capturas vêm do sistema real, rodando com um **banco de demonstração preenchido com dados fictícios**. Nomes, valores, CPFs e telefones são inventados, e os documentos e telefones aparecem mascarados. Nenhum dado de cliente ou da empresa aparece aqui.
 >
