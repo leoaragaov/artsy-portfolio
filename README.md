@@ -27,12 +27,13 @@
 
 | Área | Principais recursos |
 |---|---|
-| **Comercial** | Orçamentos com cálculo por m² (largura × altura × peças), desconto com aprovação, frete, PDF com a marca da empresa; orçamento aprovado vira **ordem de serviço (OS)**; "colar dados do pedido" (o sistema lê a ficha e o orçamento vindos do WhatsApp e preenche cliente e itens); clientes com vários endereços; comissão (RT) e crédito de arquitetos. |
-| **Produção** | Quadro kanban por etapa (arte → arte aprovada → fila de impressão → imprimindo → refile → aguardando envio → em rota → entregue), prazos e atrasos, devolução para a arte com motivo, fila de artes por designer, leitura automática dos trabalhos das impressoras HP Latex, estoque de rolos e aplicadores parceiros. |
-| **Expedição** | Etiqueta de envio (4×6) e DANFE impressos juntos; acompanhamento do frete (cobrado do cliente × custo real). |
-| **Fiscal** | **NF-e** (nota de produto) e **NFS-e Nacional** (nota de serviço) por OS, independentes: dá para adiantar uma e emitir a outra depois. Antes de emitir, o sistema confere o que falta (CPF, endereço, NCM). Emissão automática na finalização da OS ou na expedição, com nova tentativa em falhas da Receita e pausa automática. Carta de correção, cancelamento, download em ZIP e fila de impressão. |
+| **Comercial** | Orçamentos com cálculo por m² (largura × altura × peças), frete, PDF com a marca da empresa; orçamento aprovado vira **ordem de serviço (OS)**; "colar dados do pedido" (o sistema lê a ficha e o orçamento vindos do WhatsApp e preenche cliente e itens); clientes com vários endereços; comissão (RT) e crédito de arquitetos. **Desconto acima do limite vai para aprovação** do gestor antes de a venda entrar; numeração de venda que **nunca grava uma venda por cima de outra** (reenviar a mesma venda não duplica); brinde; pagamento dividido em mais de uma forma na OS; **meta semanal de vendas** no painel inicial. |
+| **Produção** | Quadro kanban por etapa (arte → arte aprovada → fila de impressão → imprimindo → refile → aguardando envio → em rota → entregue), prazos e atrasos, devolução para a arte com motivo, fila de artes por designer, leitura automática dos trabalhos das impressoras HP Latex, estoque de rolos (o rolo que acabou não recebe mais impressão) e aplicadores parceiros. **Quadro de cards ligado ao Trello nos dois sentidos**: o que muda lá aparece aqui em segundos e o que se faz aqui vai para o Trello; comentários, etiquetas, checklist, imagens e PDF (guardados só no Trello); o card fica ligado ao orçamento ou à venda; só a direção e a produção movem e arquivam cards. |
+| **Logística** | Integração com o **Melhor Envio**: cotação de frete entre transportadoras, compra da etiqueta com confirmação de quem compra, etiqueta (4×6) e DANFE impressos juntos, **rastreio automático** de todos os envios e romaneios de coleta. **Mapa dos rastreios** em tempo real: cada envio anda no mapa do ponto de partida até o destino, com filtros por situação, transportadora e período, busca por cliente ou código, gráfico de envios por região e filtro "Onde" (continente, país, região, estado ou cidade) que destaca só o lugar escolhido; a lista ao lado mostra onde o pacote está, o destino e se está **no prazo ou atrasado**. Acompanhamento do frete (cobrado do cliente × custo real). |
+| **Fiscal** | **NF-e** (nota de produto) e **NFS-e Nacional** (nota de serviço) por OS, independentes: dá para adiantar uma e emitir a outra depois. O sistema mostra **quais notas cada pedido precisa** e confere o que falta antes de emitir (CPF, endereço, NCM). Emissão automática na finalização da OS ou na expedição, com nova tentativa em falhas da Receita e pausa automática. Carta de correção, cancelamento, download em ZIP e fila de impressão. |
 | **Financeiro** | Fluxo de caixa realizado e previsto, contas a receber (parcelas de cartão por adquirente), contas a pagar com **leitura de boleto em PDF/imagem (OCR)**, antecipação, **conciliação bancária automática** (Banco do Brasil, Pagar.me e e-Rede pela API, só consulta; Itaú e repasses da Rede por extrato enquanto a integração por API é implantada), estornos e chargebacks. |
 | **Relatórios** | Relatório de vendas por mês e por vendedora (m² de papel, metros de tecido), **DRE gerencial**, gastos por categoria. Exporta PDF e Excel. |
+| **Equipe** | **Chat interno** (conversas de duas pessoas, grupo geral e grupos, arquivos, mensagens de voz e foto de cada pessoa) e **quadro de avisos** para todos, para um setor ou para uma pessoa. |
 | **Gestão** | Usuários, perfis de acesso por área com exceções por pessoa, auditoria de ações, atualização em tempo real entre as telas abertas e instalação como aplicativo (PWA). |
 
 ---
@@ -129,7 +130,10 @@ flowchart LR
   FN -->|mTLS · somente leitura| BB[API Banco do Brasil<br/>extratos]
   FN -->|somente leitura| PGM[API Pagar.me]
   FN -->|somente leitura| EREDE[API e-Rede]
+  FN --> ME[Melhor Envio<br/>frete, etiqueta, rastreio]
+  FN -->|lista fechada de chamadas| TR[Trello<br/>quadros da equipe]
   AG[Agentes na loja<br/>impressoras HP Latex · portal Rede] -->|chave do agente| CF
+  HML[Homologação<br/>outro banco, outra função] -.->|mesmo pacote, depois de aprovado| FN
 ```
 
 - **Front-end:** SPA em JavaScript puro (sem framework), instalável como PWA. Gera PDF e Excel no próprio navegador e atualiza em tempo real quando outra pessoa altera algo.
@@ -138,6 +142,7 @@ flowchart LR
 - **Tarefas agendadas:** o `pg_cron` do próprio banco chama as rotinas: emissão automática de notas, sincronização bancária, conciliação e backup.
 - **Agentes locais:** pequenos programas na loja leem as impressoras e o portal da adquirente e enviam os dados com uma chave própria, revogável.
 - **Publicação:** um script monta e publica tudo: build, função e Worker.
+- **Homologação:** toda mudança passa antes por um ambiente de teste próprio (outro banco, outra função, outro endereço), com dados de clientes trocados por fictícios. Lá o servidor só consegue chamar uma lista curta de serviços: bancos, meios de pagamento e a emissora fiscal de produção ficam bloqueados, e no Melhor Envio só dá para consultar. O pacote aprovado no teste é o mesmo que vai para a produção.
 
 ---
 
@@ -166,11 +171,14 @@ Avaliação feita com base no **OWASP Top 10**. Resumo do que está implementado
 - Repositório com `.gitignore` em **lista fechada** (tudo é ignorado, só o código é liberado) e verificação de que não há segredos no histórico.
 - A publicação da tela usa uma **lista fechada de arquivos** e é cancelada se aparecer qualquer arquivo fora dela (oculto, `.env`, banco, planilha etc.).
 - **Bancos e meios de pagamento só para consulta:** o Banco do Brasil é acessado apenas pelo extrato (escopo de leitura, certificado A1 via mTLS), e o Pagar.me e a e-Rede só recebem consultas. O sistema não faz pagamentos, transferências, estornos nem antecipações.
+- **Trello com trava na saída:** toda escrita passa por uma lista fechada de chamadas permitidas e só vale para um card conferido no Trello segundos antes. Card, lista e quadro nunca são apagados pelo sistema. Quem conecta a própria conta do Trello tem a autorização guardada cifrada, e ela não volta para o navegador.
+- **Etiqueta de frete só com confirmação:** a compra no Melhor Envio só acontece depois que a pessoa confirma a transportadora e o valor na tela, e fica na trilha de auditoria.
+- **Chat privado:** nem o Master lê conversa de que não participa; os arquivos só saem pela API, que confere a participação.
 - Dados hospedados no Brasil (região São Paulo).
 
 ### Infraestrutura e cabeçalhos
 - A função da API só aceita pedidos que passaram pelo Worker (segredo do proxy, comparado em tempo constante). O agendador e os avisos (webhooks) da emissora fiscal usam segredos próprios.
-- **HTTPS obrigatório (HSTS)**, `Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy` (sem câmera, microfone, localização) e `X-Robots-Tag: noindex`.
+- **HTTPS obrigatório (HSTS)**, `Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy` (sem câmera e localização; microfone só no próprio domínio, para as mensagens de voz) e `X-Robots-Tag: noindex`.
 - Arquivos ocultos (`.git`, `.env`…) bloqueados no Worker e nenhuma listagem de diretório ("Index of").
 - Cabeçalhos internos da plataforma removidos das respostas, e CORS fechado (só o próprio domínio).
 
@@ -206,17 +214,20 @@ Avaliação feita com base no **OWASP Top 10**. Resumo do que está implementado
 - **Itaú:** extrato por arquivo, migrando para a API.
 - **Impressoras HP Latex:** leitura dos trabalhos impressos (m² por OS).
 - **Plataforma de vendas e rastreio:** pedidos do site e custo de frete.
+- **Melhor Envio:** cotação de frete, compra de etiqueta, rastreio dos envios e romaneios (OAuth 2.0, autorização guardada cifrada).
+- **Trello:** quadros da equipe ligados ao sistema nos dois sentidos, com a conta de cada pessoa ou a conta do sistema.
+- **Mapas:** Leaflet com mapa do OpenStreetMap; contornos de estados do IBGE e de países do Natural Earth.
 - **ViaCEP / BrasilAPI:** endereço por CEP e dados de CNPJ.
 
 ---
 
 ## Números do projeto
-- ~**55 mil linhas** de código (TypeScript no servidor, JavaScript na tela, SQL)
-- **26 áreas** de tela, com perfis de acesso por área
-- **7 integrações** externas
-- Em produção, com uso diário pela equipe
+- ~**65 mil linhas** de código (TypeScript no servidor, JavaScript na tela, SQL)
+- **Mais de 25 áreas** de tela, com perfis de acesso por área
+- **10 integrações** externas
+- Em produção, com uso diário pela equipe, e ambiente de homologação para testar antes
 
-**Stack:** TypeScript · Bun · Deno (serverless) · PostgreSQL · Cloudflare Workers · JavaScript (SPA/PWA) · pdf.js · jsPDF · ExcelJS · Tesseract (OCR)
+**Stack:** TypeScript · Bun · Deno (serverless) · PostgreSQL · Cloudflare Workers · JavaScript (SPA/PWA) · Leaflet · pdf.js · jsPDF · ExcelJS · Tesseract (OCR)
 
 ---
 
