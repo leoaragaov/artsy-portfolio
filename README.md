@@ -33,7 +33,7 @@
 | **Fiscal** | **NF-e** (nota de produto) e **NFS-e Nacional** (nota de serviço) por OS, independentes: dá para adiantar uma e emitir a outra depois. O sistema mostra **quais notas cada pedido precisa** e confere o que falta antes de emitir (CPF, endereço, NCM). Emissão automática na finalização da OS ou na expedição, com nova tentativa em falhas da Receita e pausa automática. Carta de correção, cancelamento, download em ZIP e fila de impressão. |
 | **Financeiro** | Fluxo de caixa realizado e previsto, contas a receber (parcelas de cartão por adquirente), contas a pagar com **leitura de boleto em PDF/imagem (OCR)**, antecipação, **conciliação bancária automática** (Banco do Brasil, Pagar.me e e-Rede pela API, só consulta; Itaú e repasses da Rede por extrato enquanto a integração por API é implantada), estornos e chargebacks. |
 | **Relatórios** | Relatório de vendas por mês e por vendedora (m² de papel, metros de tecido), **DRE gerencial**, gastos por categoria. Exporta PDF e Excel. |
-| **Equipe** | **Chat interno** (conversas de duas pessoas, grupo geral e grupos, arquivos, mensagens de voz e foto de cada pessoa) e **quadro de avisos** para todos, para um setor ou para uma pessoa. |
+| **Equipe** | **Chat interno** (conversas de duas pessoas, grupo geral e grupos, arquivos, mensagens de voz e foto de cada pessoa) e **quadro de avisos** para todos, para um setor ou para uma pessoa, mostrando quem já leu. |
 | **Gestão** | Usuários, perfis de acesso por área com exceções por pessoa, auditoria de ações, atualização em tempo real entre as telas abertas e instalação como aplicativo (PWA). |
 
 ---
@@ -93,6 +93,20 @@ O sistema lê os dados direto do banco e dos meios de pagamento e confere sozinh
 
 ### Produção
 ![Quadro da produção](docs/screenshots/03-producao.png)
+
+### Logística e rastreio
+Cada envio anda no mapa da saída até o destino. A lista ao lado mostra onde o pacote está agora, o destino e se está no prazo ou atrasado; o gráfico mostra os envios por região.
+
+![Mapa dos rastreios em tela cheia](docs/screenshots/17-mapa-rastreios.png)
+
+| Rastreios com o mapa | Meta semanal de vendas |
+|---|---|
+| ![Rastreios](docs/screenshots/16-logistica-rastreios.png) | ![Meta semanal](docs/screenshots/18-meta-semanal.png) |
+
+### Equipe
+| Quadro de avisos | Chat da equipe |
+|---|---|
+| ![Quadro de avisos](docs/screenshots/19-quadro-de-avisos.png) | ![Chat da equipe](docs/screenshots/20-chat-da-equipe.png) |
 
 ### Notas fiscais
 Cada OS mostra a nota de serviço e a de produto lado a lado, com o motivo em português quando algo é recusado e o que falta antes de emitir.
